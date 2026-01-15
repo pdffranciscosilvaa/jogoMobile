@@ -1,20 +1,70 @@
-// ======================
-// CANVAS RESPONSIVO
-// ======================
-const canvas = document.getElementById("des");
+// ====== CANVAS ======
+const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-}
-resize();
-window.addEventListener("resize", resize);
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
 
-// ======================
-// OBJETOS DO JOGO
-// ======================
-const carro = new Carro(80, canvas.height / 2 - 20, 90, 40, "./assets/f1.png");
+// ====== ELEMENTOS UI ======
+const restartBtn = document.getElementById("restartBtn");
+
+// ====== VARIÁVEIS GLOBAIS ======
+let score = 0;
+let gameOver = false;
+
+// Fade
+let fadeAlpha = 1;
+let fading = true;
+
+// ====== ÁUDIO ======
+const musica = new Audio("./assets/musica.mp3");
+musica.loop = true;
+
+// ====== CLASSES ======
+class Carro {
+    constructor() {
+        this.w = 90;
+        this.h = 40;
+        this.x = 100;
+        this.y = canvas.height / 2 - this.h / 2;
+        this.vida = 5;
+        this.img = new Image();
+        this.img.src = "./assets/player.png";
+    }
+
+    draw() {
+        ctx.drawImage(this.img, this.x, this.y, this.w, this.h);
+    }
+}
+
+class Inimigo {
+    constructor(x, y, w, h, img) {
+        this.x = x;
+        this.y = y;
+        this.w = w;
+        this.h = h;
+        this.speed = 6 + Math.random() * 3;
+        this.img = new Image();
+        this.img.src = img;
+    }
+
+    update() {
+        this.x += this.speed;
+
+        if (this.x > canvas.width + 100) {
+            this.x = -Math.random() * 800 - 200;
+            this.y = Math.random() * (canvas.height - this.h);
+            score++;
+        }
+    }
+
+    draw() {
+        ctx.drawImage(this.img, this.x, this.y, this.w, this.h);
+    }
+}
+
+// ====== OBJETOS ======
+const carro = new Carro();
 
 const inimigos = [
     new Inimigo(-200,  80, 90, 40, "./assets/carro1.png"),
@@ -25,136 +75,105 @@ const inimigos = [
     new Inimigo(-1700,180, 90, 40, "./assets/carro6.png")
 ];
 
-
-const fundo1 = new Fundo(0, "./assets/pista.png");
-const fundo2 = new Fundo(-canvas.width, "./assets/pista.png");
-
-// ======================
-// ÁUDIO (MOBILE SAFE)
-// ======================
-let musica = new Audio("./assets/motor.wav");
-musica.loop = true;
-musica.volume = 0.8;
-let audioOK = false;
-
-// ======================
-// CONTROLES TOUCH (BOTÕES)
-// ======================
-const btnUp = document.getElementById("up");
-const btnDown = document.getElementById("down");
-
-btnUp.addEventListener("touchstart", e => {
+// ====== CONTROLES TOUCH ======
+window.addEventListener("touchmove", e => {
+    carro.y = e.touches[0].clientY - carro.h / 2;
     e.preventDefault();
-    carro.dir = -7;
-    if (!audioOK) {
-        musica.play();
-        audioOK = true;
+}, { passive: false });
+
+// ====== COLISÃO ======
+function colisao(a, b) {
+    return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+    );
+}
+
+// ====== FADE ======
+function fadeIn() {
+    if (fadeAlpha > 0) {
+        fadeAlpha -= 0.02;
+        if (fadeAlpha < 0) fadeAlpha = 0;
+    } else {
+        fading = false;
     }
-});
 
-btnUp.addEventListener("touchend", () => carro.dir = 0);
+    ctx.fillStyle = `rgba(0,0,0,${fadeAlpha})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
 
-btnDown.addEventListener("touchstart", e => {
-    e.preventDefault();
-    carro.dir = 7;
-    if (!audioOK) {
-        musica.play();
-        audioOK = true;
-    }
-});
-
-btnDown.addEventListener("touchend", () => carro.dir = 0);
-
-// ======================
-// SCORE E RANKING
-// ======================
-let score = 0;
-let gameOver = false;
-
+// ====== RANKING ======
 function salvarRanking() {
-    let ranking = JSON.parse(localStorage.getItem("rankingF1")) || [];
+    const ranking = JSON.parse(localStorage.getItem("ranking")) || [];
     ranking.push(score);
     ranking.sort((a, b) => b - a);
-    ranking = ranking.slice(0, 5);
-    localStorage.setItem("rankingF1", JSON.stringify(ranking));
+    localStorage.setItem("ranking", JSON.stringify(ranking.slice(0, 5)));
 }
 
 function desenharRanking() {
-    let ranking = JSON.parse(localStorage.getItem("rankingF1")) || [];
-    ctx.fillStyle = "white";
-    ctx.font = "28px Arial";
-    ctx.fillText("RANKING", canvas.width / 2 - 70, 200);
+    const ranking = JSON.parse(localStorage.getItem("ranking")) || [];
+    ctx.fillStyle = "#fff";
     ctx.font = "22px Arial";
+    ctx.fillText("Ranking:", canvas.width / 2 - 60, 220);
+
     ranking.forEach((p, i) => {
-        ctx.fillText(`${i + 1}º - ${p}`, canvas.width / 2 - 60, 240 + i * 30);
+        ctx.fillText(`${i + 1}º - ${p}`, canvas.width / 2 - 40, 260 + i * 30);
     });
 }
 
-// ======================
-// EFEITO DE VELOCIDADE
-// ======================
-let linhas = [];
-for (let i = 0; i < 30; i++) {
-    linhas.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        speed: 8
+// ====== RESET ======
+function resetGame() {
+    carro.vida = 5;
+    score = 0;
+    gameOver = false;
+
+    carro.y = canvas.height / 2 - carro.h / 2;
+
+    inimigos.forEach((i, idx) => {
+        i.x = -300 * (idx + 1);
+        i.y = Math.random() * (canvas.height - i.h);
     });
+
+    fadeAlpha = 1;
+    fading = true;
+
+    restartBtn.style.display = "none";
+    musica.currentTime = 0;
+    musica.play();
+
+    requestAnimationFrame(loop);
 }
 
-// ======================
-// LOOP PRINCIPAL
-// ======================
+// ====== BOTÃO ======
+restartBtn.addEventListener("touchstart", e => {
+    e.preventDefault();
+    resetGame();
+});
+
+// ====== LOOP ======
 function loop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Fundo
-    fundo1.draw(ctx, canvas);
-    fundo2.draw(ctx, canvas);
-    fundo1.update(canvas);
-    fundo2.update(canvas);
+    carro.draw();
 
-    // Linhas de velocidade
-    ctx.strokeStyle = "rgba(255,255,255,0.3)";
-    linhas.forEach(l => {
-        ctx.beginPath();
-        ctx.moveTo(l.x, l.y);
-        ctx.lineTo(l.x + 20, l.y);
-        ctx.stroke();
-        l.x += l.speed;
-        if (l.x > canvas.width) {
-            l.x = 0;
-            l.y = Math.random() * canvas.height;
-        }
-    });
-
-    // Atualiza carro
-    carro.move(canvas);
-    carro.draw(ctx);
-
-    // Inimigos
     inimigos.forEach(i => {
-        i.update(canvas);
-        i.draw(ctx);
+        i.update();
+        i.draw();
 
-        if (carro.colide(i)) {
+        if (colisao(carro, i)) {
             carro.vida--;
-            i.x = -200;
-
-            // Flash vermelho ao bater
-            ctx.fillStyle = "rgba(255,0,0,0.25)";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            i.x = -300;
+            i.y = Math.random() * (canvas.height - i.h);
         }
     });
 
     // HUD
-    ctx.fillStyle = "yellow";
-    ctx.font = "22px Arial";
-    ctx.fillText("Vida: " + carro.vida, 20, 40);
-    ctx.fillText("Score: " + score, 20, 70);
-
-    // SCORE AUMENTA COM O TEMPO
-    score++;
+    ctx.fillStyle = "#fff";
+    ctx.font = "20px Arial";
+    ctx.fillText(`Score: ${score}`, 20, 30);
+    ctx.fillText(`Vida: ${carro.vida}`, 20, 60);
 
     // GAME OVER
     if (carro.vida <= 0) {
@@ -162,21 +181,27 @@ function loop() {
         musica.pause();
         salvarRanking();
 
-        ctx.fillStyle = "rgba(0,0,0,0.6)";
+        restartBtn.style.display = "block";
+
+        ctx.fillStyle = "rgba(0,0,0,0.7)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         ctx.fillStyle = "red";
         ctx.font = "48px Arial";
-        ctx.fillText("GAME OVER", canvas.width / 2 - 140, 150);
+        ctx.fillText("GAME OVER", canvas.width / 2 - 150, 150);
 
         desenharRanking();
         return;
     }
 
+    if (fading) fadeIn();
+
     requestAnimationFrame(loop);
 }
 
-// ======================
-// INICIAR JOGO
-// ======================
+// ====== START ======
+window.addEventListener("touchstart", () => {
+    musica.play();
+}, { once: true });
+
 loop();
