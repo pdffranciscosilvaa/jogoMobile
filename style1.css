@@ -1,0 +1,52 @@
+html, body {
+    margin: 0;
+    padding: 0;
+    background: black;
+    overflow: hidden;
+    touch-action: none;
+    font-family: Arial, sans-serif;
+}
+
+canvas {
+    display: block;
+}
+
+.menu-container {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+}
+
+button {
+    padding: 15px 30px;
+    margin-top: 20px;
+    font-size: 20px;
+    border: none;
+    border-radius: 10px;
+    background: red;
+    color: white;
+}
+
+
+#controls {
+    position: fixed;
+    right: 20px;
+    bottom: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#controls button {
+    width: 70px;
+    height: 70px;
+    font-size: 30px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    backdrop-filter: blur(6px);
+}

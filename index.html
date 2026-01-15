@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Fórmula 1 Mobile</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+
+<link rel="stylesheet" href="style1.css">
+</head>
+<body>
+
+<div class="menu-container">
+    <h1>Fórmula 1</h1>
+    <button onclick="entrar()">Iniciar Jogo</button>
+</div>
+
+<audio id="bg" src="./assets/abertura.mp3" loop></audio>
+
+<script>
+function entrar(){
+    document.getElementById("bg").play();
+    window.location.href = "jogo.html";
+}
+
+if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js");
+}
+</script>
+
+</body>
+</html>
